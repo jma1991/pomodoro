@@ -126,9 +126,14 @@ window.addEventListener('DOMContentLoaded', function() {
     // Preset buttons
     presetButtons.forEach(function(btn) {
         btn.addEventListener('click', function() {
-            const focusMinutes = parseInt(btn.dataset.focus);
-            const restMinutes = parseInt(btn.dataset.rest);
+            const focusMinutes = btn.dataset.focus === 'user' ? parseInt(focusDial.value) : parseInt(btn.dataset.focus);
+            const restMinutes = btn.dataset.rest === 'user' ? parseInt(restDial.value) : parseInt(btn.dataset.rest);
             console.log('Preset clicked:', focusMinutes, restMinutes);
+            
+            if (Number.isNaN(focusMinutes) || Number.isNaN(restMinutes)) {
+                console.warn('Invalid preset values');
+                return;
+            }
             
             if (isRunning) {
                 isRunning = false;
