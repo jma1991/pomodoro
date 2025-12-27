@@ -18,12 +18,6 @@ window.addEventListener('DOMContentLoaded', function() {
     const longBreakNote = document.getElementById('long-break-note');
     const presetButtons = document.querySelectorAll('.preset-btn');
     
-    console.log('Elements found:', {
-        startBtn: !!startBtn,
-        focusDial: !!focusDial,
-        presetButtons: presetButtons.length
-    });
-    
     // Timer state
     let focusTime = 25 * 60;
     let restTime = 5 * 60;
@@ -32,6 +26,41 @@ window.addEventListener('DOMContentLoaded', function() {
     let isRunning = false;
     let intervalId = null;
     let sessionsCompleted = 0;
+    let activePreset = null;
+
+    function setDialEnabled(isEnabled) {
+        focusDial.disabled = !isEnabled;
+        restDial.disabled = !isEnabled;
+    }
+
+    function setActivePreset(button) {
+        presetButtons.forEach(btn => btn.classList.remove('active'));
+        if (button) {
+            button.classList.add('active');
+            activePreset = button.dataset.focus + '-' + button.dataset.rest;
+            const isUser = button.dataset.focus === 'user' || button.dataset.rest === 'user';
+            setDialEnabled(isUser);
+        }
+    }
+
+    function applyPreset(focusMinutes, restMinutes, button) {
+        if (isRunning) {
+            isRunning = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            clearInterval(intervalId);
+        }
+
+        focusTime = focusMinutes * 60;
+        restTime = restMinutes * 60;
+        focusDial.value = focusMinutes;
+        restDial.value = restMinutes;
+        focusValue.textContent = focusMinutes;
+        restValue.textContent = restMinutes;
+        currentTime = isFocusMode ? focusTime : restTime;
+        setActivePreset(button);
+        updateDisplay();
+    }
     
     // Update display function
     function updateDisplay() {
@@ -101,6 +130,7 @@ window.addEventListener('DOMContentLoaded', function() {
     
     // Focus dial
     focusDial.addEventListener('input', function(e) {
+        if (focusDial.disabled) return;
         console.log('Focus dial changed to:', e.target.value);
         const minutes = parseInt(e.target.value);
         focusValue.textContent = minutes;
@@ -113,6 +143,7 @@ window.addEventListener('DOMContentLoaded', function() {
     
     // Rest dial
     restDial.addEventListener('input', function(e) {
+        if (restDial.disabled) return;
         console.log('Rest dial changed to:', e.target.value);
         const minutes = parseInt(e.target.value);
         restValue.textContent = minutes;
@@ -126,8 +157,9 @@ window.addEventListener('DOMContentLoaded', function() {
     // Preset buttons
     presetButtons.forEach(function(btn) {
         btn.addEventListener('click', function() {
-            const focusMinutes = btn.dataset.focus === 'user' ? parseInt(focusDial.value) : parseInt(btn.dataset.focus);
-            const restMinutes = btn.dataset.rest === 'user' ? parseInt(restDial.value) : parseInt(btn.dataset.rest);
+            const isUser = btn.dataset.focus === 'user' || btn.dataset.rest === 'user';
+            const focusMinutes = isUser ? parseInt(focusDial.value) : parseInt(btn.dataset.focus);
+            const restMinutes = isUser ? parseInt(restDial.value) : parseInt(btn.dataset.rest);
             console.log('Preset clicked:', focusMinutes, restMinutes);
             
             if (Number.isNaN(focusMinutes) || Number.isNaN(restMinutes)) {
@@ -135,21 +167,7 @@ window.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            if (isRunning) {
-                isRunning = false;
-                startBtn.disabled = false;
-                pauseBtn.disabled = true;
-                clearInterval(intervalId);
-            }
-            
-            focusTime = focusMinutes * 60;
-            restTime = restMinutes * 60;
-            focusDial.value = focusMinutes;
-            restDial.value = restMinutes;
-            focusValue.textContent = focusMinutes;
-            restValue.textContent = restMinutes;
-            currentTime = isFocusMode ? focusTime : restTime;
-            updateDisplay();
+            applyPreset(focusMinutes, restMinutes, btn);
         });
     });
     
@@ -221,8 +239,15 @@ window.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Initialize
-    updateDisplay();
+    // Initialize with first preset selected and dials locked unless user-defined is chosen
+    const defaultPreset = presetButtons[0];
+    if (defaultPreset) {
+        const focusMinutes = parseInt(defaultPreset.dataset.focus) || 25;
+        const restMinutes = parseInt(defaultPreset.dataset.rest) || 5;
+        applyPreset(focusMinutes, restMinutes, defaultPreset);
+    } else {
+        updateDisplay();
+    }
     updateMode();
     
     // Request notification permission
