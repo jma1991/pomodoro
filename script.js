@@ -5,8 +5,10 @@ window.addEventListener('DOMContentLoaded', function() {
     // Get all elements
     const focusTimer = document.getElementById('focus-timer');
     const restTimer = document.getElementById('rest-timer');
+    const breakTimer = document.getElementById('break-timer');
     const focusZone = document.getElementById('focus-zone');
     const restZone = document.getElementById('rest-zone');
+    const breakZone = document.getElementById('break-zone');
     const startBtn = document.getElementById('start-btn');
     const pauseBtn = document.getElementById('pause-btn');
     const resetBtn = document.getElementById('reset-btn');
@@ -15,18 +17,26 @@ window.addEventListener('DOMContentLoaded', function() {
     const focusValue = document.getElementById('focus-value');
     const restValue = document.getElementById('rest-value');
     const sessionsCount = document.getElementById('sessions-count');
-    const longBreakNote = document.getElementById('long-break-note');
+    const breakNote = document.getElementById('break-note');
     const presetButtons = document.querySelectorAll('.preset-btn');
     
     // Timer state
     let focusTime = 25 * 60;
     let restTime = 5 * 60;
+    let breakTime = 15 * 60;
     let currentTime = focusTime;
     let isFocusMode = true;
+    let isBreakMode = false;
     let isRunning = false;
     let intervalId = null;
     let sessionsCompleted = 0;
     let activePreset = null;
+
+    function formatTime(seconds) {
+        const minutes = Math.floor(Math.abs(seconds) / 60);
+        const remainingSeconds = Math.abs(seconds) % 60;
+        return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+    }
 
     function setDialEnabled(isEnabled) {
         focusDial.disabled = !isEnabled;
@@ -57,40 +67,28 @@ window.addEventListener('DOMContentLoaded', function() {
         restDial.value = restMinutes;
         focusValue.textContent = focusMinutes;
         restValue.textContent = restMinutes;
-        currentTime = isFocusMode ? focusTime : restTime;
+        currentTime = isFocusMode ? focusTime : (isBreakMode ? breakTime : restTime);
         setActivePreset(button);
         updateDisplay();
     }
     
     // Update display function
     function updateDisplay() {
-        const minutes = Math.floor(Math.abs(currentTime) / 60);
-        const seconds = Math.abs(currentTime) % 60;
-        const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        
-        const focusMinutes = Math.floor(focusTime / 60);
-        const focusSeconds = focusTime % 60;
-        const restMinutes = Math.floor(restTime / 60);
-        const restSeconds = restTime % 60;
-        
-        if (isFocusMode) {
-            focusTimer.textContent = timeString;
-            restTimer.textContent = `${restMinutes.toString().padStart(2, '0')}:${restSeconds.toString().padStart(2, '0')}`;
-        } else {
-            focusTimer.textContent = `${focusMinutes.toString().padStart(2, '0')}:${focusSeconds.toString().padStart(2, '0')}`;
-            restTimer.textContent = timeString;
-        }
+        const nextRestTime = isBreakMode ? breakTime : restTime;
+        const focusDisplay = isFocusMode ? currentTime : focusTime;
+        const restDisplay = !isFocusMode && !isBreakMode ? currentTime : restTime;
+        const breakDisplay = isBreakMode ? currentTime : breakTime;
+
+        focusTimer.textContent = formatTime(focusDisplay);
+        restTimer.textContent = formatTime(restDisplay);
+        breakTimer.textContent = formatTime(breakDisplay);
     }
     
     // Update mode function
     function updateMode() {
-        if (isFocusMode) {
-            focusZone.classList.add('active');
-            restZone.classList.remove('active');
-        } else {
-            focusZone.classList.remove('active');
-            restZone.classList.add('active');
-        }
+        focusZone.classList.toggle('active', isFocusMode);
+        restZone.classList.toggle('active', !isFocusMode && !isBreakMode);
+        breakZone.classList.toggle('active', !isFocusMode && isBreakMode);
     }
     
     // Start button
@@ -124,7 +122,13 @@ window.addEventListener('DOMContentLoaded', function() {
             pauseBtn.disabled = true;
             clearInterval(intervalId);
         }
-        currentTime = isFocusMode ? focusTime : restTime;
+        isBreakMode = false;
+        isFocusMode = true;
+        sessionsCompleted = 0;
+        sessionsCount.textContent = sessionsCompleted;
+        breakNote.style.display = 'none';
+        currentTime = focusTime;
+        updateMode();
         updateDisplay();
     });
     
@@ -148,7 +152,7 @@ window.addEventListener('DOMContentLoaded', function() {
         const minutes = parseInt(e.target.value);
         restValue.textContent = minutes;
         restTime = minutes * 60;
-        if (!isFocusMode && !isRunning) {
+        if (!isFocusMode && !isBreakMode && !isRunning) {
             currentTime = restTime;
         }
         updateDisplay();
@@ -193,17 +197,15 @@ window.addEventListener('DOMContentLoaded', function() {
         if (isFocusMode) {
             sessionsCompleted++;
             sessionsCount.textContent = sessionsCompleted;
-            
-            if (sessionsCompleted % 4 === 0) {
-                longBreakNote.style.display = 'block';
-            }
-            
+            isBreakMode = sessionsCompleted % 4 === 0;
+            breakNote.style.display = isBreakMode ? 'block' : 'none';
             isFocusMode = false;
-            currentTime = restTime;
+            currentTime = isBreakMode ? breakTime : restTime;
         } else {
+            isBreakMode = false;
             isFocusMode = true;
             currentTime = focusTime;
-            longBreakNote.style.display = 'none';
+            breakNote.style.display = 'none';
         }
         
         updateMode();

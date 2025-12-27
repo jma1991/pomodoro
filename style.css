@@ -16,7 +16,7 @@ body {
 
 .container {
     width: 100%;
-    max-width: 600px;
+    max-width: 780px;
 }
 
 .timer-card {
@@ -30,8 +30,8 @@ body {
 /* Dual Display Zones */
 .dual-display {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
     margin-bottom: 40px;
 }
 
@@ -55,6 +55,11 @@ body {
     box-shadow: 0 0 30px rgba(72, 187, 120, 0.4);
 }
 
+.break-zone.active {
+    border-color: #ed8936;
+    box-shadow: 0 0 30px rgba(237, 137, 54, 0.4);
+}
+
 .zone-label {
     font-size: 0.9rem;
     font-weight: 700;
@@ -69,6 +74,10 @@ body {
 
 .rest-zone.active .zone-label {
     color: #48bb78;
+}
+
+.break-zone.active .zone-label {
+    color: #ed8936;
 }
 
 .zone-timer {
@@ -97,6 +106,11 @@ body {
 .rest-zone.active .zone-indicator {
     background: #48bb78;
     box-shadow: 0 0 20px rgba(72, 187, 120, 0.8);
+}
+
+.break-zone.active .zone-indicator {
+    background: #ed8936;
+    box-shadow: 0 0 20px rgba(237, 137, 54, 0.8);
 }
 
 @keyframes pulse-indicator {
@@ -361,6 +375,7 @@ body {
     }
     
     .dual-display {
+        grid-template-columns: 1fr;
         gap: 15px;
     }
     
